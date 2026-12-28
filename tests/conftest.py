@@ -14,7 +14,7 @@ from fake_driveningress import FakeDriveningress
 from loguru import logger
 from pipecat.frames.frames import EndFrame, InterruptionFrame, TTSAudioRawFrame
 from pipecat.pipeline.pipeline import Pipeline
-from pipecat.pipeline.worker import PipelineWorker
+from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.processors.frameworks.rtvi import RTVIServerMessageFrame
 from pipecat.tests.utils import QueuedFrameProcessor, SleepFrame
@@ -172,7 +172,9 @@ async def play(processor, steps, *, send_end_frame=True, wait_s=WAIT_S, params=N
         wait_s: The longest an ``Until`` step waits, and the longest the pipeline has to end after
             the last step. Only a test of ``play`` itself has reason to shorten it.
         params: The pipeline's ``PipelineParams``, for a scenario that needs other than Pipecat's
-            defaults (another ``audio_out_sample_rate``, say); None takes the defaults.
+            defaults (another ``audio_out_sample_rate``, say). None takes the defaults with metrics
+            and usage metrics off, as ``run_test`` does: since pipecat-ai 1.19.0 both default to
+            on, and their ``MetricsFrame``s would land among the frames a test compares.
 
     Returns:
         ``(downstream frames, upstream frames)``, the ``EndFrame`` not included.
@@ -189,7 +191,7 @@ async def play(processor, steps, *, send_end_frame=True, wait_s=WAIT_S, params=N
         Pipeline([source, processor, sink]),
         cancel_on_idle_timeout=False,
         enable_rtvi=False,
-        params=params,
+        params=params or PipelineParams(enable_metrics=False, enable_usage_metrics=False),
     )
     started = asyncio.Event()
 
